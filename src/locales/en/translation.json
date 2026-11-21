@@ -134,6 +134,24 @@
   "online": "Online",
   "offline": "Offline",
 
+  "dateUnavailable": "Date unavailable",
+  "noCustomerSelected": "No customer selected",
+  "notAssigned": "Not assigned",
+  "loadingTransactions": "Loading transactions...",
+  "noTransactionsYet": "No transactions yet",
+  "demoTransactionHistoryMessage": "Your  transaction history will appear here.",
+  "demoTransfer": " transfer",
+  "demo": "Demo",
+  "pending": "Pending",
+
+  "transferStatus": {
+    "pending": "Pending",
+    "successful": "Successful",
+    "failed": "Failed",
+    "completed": "Completed",
+    "processing": "Processing"
+  },
+
   "transferReceipt": {
     "noReceipt": "No transfer receipt available",
     "returnToDashboard": "Please return to your dashboard.",
@@ -164,7 +182,7 @@
     "transferTo": "TRANSFER TO",
     "recipient": "Recipient",
     "transactionInformation": "TRANSACTION INFORMATION",
-    "demoNotice": "This receipt confirms submission of a demo transfer request only. It does not confirm that funds have been sent or received.",
+    "demoNotice": "This receipt confirms submission of a  transfer request only. It does not confirm that funds have been sent or received.",
     "slogan": "YOUR BANKING, YOUR WAY.",
     "printReceipt": "Print Receipt"
   }

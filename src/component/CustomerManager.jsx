@@ -1,34 +1,82 @@
 
 import React, { useContext, useState, useEffect } from "react";
-
-import {
-  createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
-} from "firebase/auth";
-
 import {
   doc,
   setDoc,
   serverTimestamp,
   deleteDoc,
-  getDocs,
   collection,
-  query,
-  where,
-  writeBatch,
 } from "firebase/firestore";
 
 import { BankContext } from "../context/BankContext";
-import { db, customerAuth } from "../firebase";
+import { db } from "../firebase";
 
-// Keep Field outside CustomerManager to prevent input focus loss.
+// Reusable field component
 function Field({ label, children }) {
   return (
-    <label style={{ display: "block", fontSize: "14px" }}>
+    <label style={{ display: "block", fontSize: "14px", marginBottom: "8px" }}>
       {label}
       {children}
     </label>
   );
+}
+
+// Compress customer photo before saving
+function compressProfilePhoto(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("Please select a valid image."));
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      reject(new Error("Please choose an image smaller than 10MB."));
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = (event) => {
+      const image = new Image();
+
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxSize = 400;
+
+        let width = image.width;
+        let height = image.height;
+
+        if (width > height && width > maxSize) {
+          height = Math.round((height * maxSize) / width);
+          width = maxSize;
+        } else if (height > maxSize) {
+          width = Math.round((width * maxSize) / height);
+          height = maxSize;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, width, height);
+
+        const photo = canvas.toDataURL("image/jpeg", 0.7);
+
+        if (photo.length > 450000) {
+          reject(new Error("Image is still too large. Choose another photo."));
+          return;
+        }
+
+        resolve(photo);
+      };
+
+      image.onerror = () => reject(new Error("Unable to load image."));
+      image.src = event.target.result;
+    };
+
+    reader.onerror = () => reject(new Error("Unable to read image."));
+    reader.readAsDataURL(file);
+  });
 }
 
 function CustomerManager() {
@@ -41,22 +89,25 @@ function CustomerManager() {
 
   const [selectedId, setSelectedId] = useState(selectedCustomerId || "");
 
-  // Personal details
+  // Personal information
   const [name, setName] = useState("");
   const [gender, setGender] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
 
-  // Residential address
+  // Profile photo
+  const [profilePhoto, setProfilePhoto] = useState("");
+  const [photoLoading, setPhotoLoading] = useState(false);
+
+  // Address
   const [houseAddress, setHouseAddress] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const [country, setCountry] = useState("");
   const [postalCode, setPostalCode] = useState("");
 
-  // Account details
-  const [password, setPassword] = useState("");
+  // Demo account information
   const [accountNumber, setAccountNumber] = useState("");
   const [sortCode, setSortCode] = useState("");
   const [accountType, setAccountType] = useState("Personal Current Account");
@@ -65,12 +116,6 @@ function CustomerManager() {
   const [status, setStatus] = useState("Active");
 
   const [saving, setSaving] = useState(false);
-  const [sendingReset, setSendingReset] = useState(false);
-
-  // Demo-only password reference
-  const [demoPassword, setDemoPassword] = useState("");
-  const [showDemoPassword, setShowDemoPassword] = useState(false);
-  const [demoPasswordSaved, setDemoPasswordSaved] = useState(false);
 
   useEffect(() => {
     setSelectedId(selectedCustomerId || "");
@@ -83,23 +128,41 @@ function CustomerManager() {
     setPhone("");
     setWhatsapp("");
 
+    setProfilePhoto("");
+    setPhotoLoading(false);
+
     setHouseAddress("");
     setCity("");
     setState("");
     setCountry("");
     setPostalCode("");
 
-    setPassword("");
     setAccountNumber("");
     setSortCode("");
     setAccountType("Personal Current Account");
     setCurrency("GBP");
     setBalance("");
     setStatus("Active");
+  }
 
-    setDemoPassword("");
-    setDemoPasswordSaved(false);
-    setShowDemoPassword(false);
+  async function handlePhotoChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setPhotoLoading(true);
+      const compressed = await compressProfilePhoto(file);
+      setProfilePhoto(compressed);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setPhotoLoading(false);
+      e.target.value = "";
+    }
+  }
+
+  function removeProfilePhoto() {
+    setProfilePhoto("");
   }
 
   function selectCustomerRecord(id) {
@@ -122,6 +185,8 @@ function CustomerManager() {
     setPhone(personal.phone || "");
     setWhatsapp(personal.whatsapp || "");
 
+    setProfilePhoto(personal.profilePhoto || "");
+
     setHouseAddress(personal.houseAddress || "");
     setCity(personal.city || "");
     setState(personal.state || "");
@@ -134,11 +199,6 @@ function CustomerManager() {
     setCurrency(account.currency || "GBP");
     setBalance(account.balance ?? "");
     setStatus(account.status || "Active");
-
-    setPassword("");
-    setDemoPassword("");
-    setDemoPasswordSaved(false);
-    setShowDemoPassword(false);
   }
 
   function newCustomer() {
@@ -147,19 +207,12 @@ function CustomerManager() {
     resetForm();
   }
 
-  // CREATE OR UPDATE CUSTOMER
+  // Save demo customer profile
   async function handleSave() {
     if (!name.trim() || !email.trim() || !accountNumber.trim()) {
-      alert("Please enter the customer's name, email and account number.");
+      alert("Please enter the name, email and demo account number.");
       return;
     }
-
-    if (!selectedId && password.length < 6) {
-      alert("Please create a password with at least 6 characters.");
-      return;
-    }
-
-    const cleanEmail = email.trim().toLowerCase();
 
     try {
       setSaving(true);
@@ -167,13 +220,9 @@ function CustomerManager() {
       let customerId = selectedId;
 
       if (!customerId) {
-        const credential = await createUserWithEmailAndPassword(
-          customerAuth,
-          cleanEmail,
-          password
-        );
-
-        customerId = credential.user.uid;
+        customerId = doc(
+          collection(db, "bank", "royalbank", "customers")
+        ).id;
       }
 
       const profile = {
@@ -182,6 +231,7 @@ function CustomerManager() {
           gender: gender.trim(),
           phone: phone.trim(),
           whatsapp: whatsapp.trim(),
+          profilePhoto,
           houseAddress: houseAddress.trim(),
           city: city.trim(),
           state: state.trim(),
@@ -189,7 +239,7 @@ function CustomerManager() {
           postalCode: postalCode.trim(),
         },
 
-        email: cleanEmail,
+        email: email.trim().toLowerCase(),
 
         account: {
           accountNumber: accountNumber.trim(),
@@ -201,9 +251,9 @@ function CustomerManager() {
         },
 
         card: {
-          type: "Visa",
+          type: "Demo card",
           expiry: "",
-          status: "Active",
+          status: "Demo",
         },
 
         notifications: [],
@@ -222,138 +272,41 @@ function CustomerManager() {
         { merge: true }
       );
 
-      if (selectedId && saveCustomer) {
+      if (saveCustomer) {
         await saveCustomer(customerId, profile);
       }
 
       setSelectedId(customerId);
       selectCustomer(customerId);
-      setPassword("");
 
       alert(
         selectedId
-          ? "Customer profile updated successfully."
-          : "Customer login account created successfully!"
+          ? "Demo customer profile updated successfully."
+          : "Demo customer profile created successfully."
       );
     } catch (error) {
       console.error("Customer save error:", error);
-
-      const messages = {
-        "auth/email-already-in-use":
-          "This email already has a Firebase login account.",
-        "auth/invalid-email":
-          "Please enter a valid email address.",
-        "auth/weak-password":
-          "Please choose a stronger password.",
-        "permission-denied":
-          "Firebase denied this action. Check your Firestore rules.",
-      };
-
-      alert(messages[error.code] || error.message);
+      alert("Unable to save profile: " + error.message);
     } finally {
       setSaving(false);
     }
   }
 
-  // SEND FIREBASE PASSWORD RESET
-  async function handlePasswordReset() {
-    if (!selectedId || !email.trim()) {
-      alert("Select a customer with a valid email address first.");
-      return;
-    }
-
-    try {
-      setSendingReset(true);
-
-      await sendPasswordResetEmail(
-        customerAuth,
-        email.trim().toLowerCase()
-      );
-
-      alert("Password reset email sent to " + email.trim().toLowerCase());
-    } catch (error) {
-      console.error("Password reset error:", error);
-      alert(error.message);
-    } finally {
-      setSendingReset(false);
-    }
-  }
-
-  // DEMO PASSWORD REFERENCE ONLY
-  function saveDemoPassword() {
+  // Delete demo profile
+  async function handleDeleteCustomer() {
     if (!selectedId) {
       alert("Select a customer first.");
       return;
     }
 
-    if (demoPassword.length < 6) {
-      alert("Enter at least 6 characters for the demo password.");
-      return;
-    }
-
-    setDemoPasswordSaved(true);
-
-    alert(
-      "Demo password reference confirmed for this Admin session. The actual Firebase login password has not changed."
-    );
-  }
-
-  async function copyDemoPassword() {
-    if (!demoPassword) return;
-
-    try {
-      await navigator.clipboard.writeText(demoPassword);
-      alert("Demo password copied.");
-    } catch {
-      alert("Copy failed. Please copy the password manually.");
-    }
-  }
-
-  // DELETE CUSTOMER AND DEMO TRANSFERS
-  async function handleDeleteCustomer() {
-    if (!selectedId) {
-      alert("Please select a customer first.");
-      return;
-    }
-
-    const customer = customers.find((item) => item.id === selectedId);
-    const customerName = customer?.customer?.name || name || "this customer";
-
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${customerName}?\n\n` +
-      "This will permanently delete their Firestore customer profile " +
-      "and demo transfer history.\n\n" +
-      "Their Firebase Authentication login must be deleted separately."
+      "Delete this demo customer profile?"
     );
 
     if (!confirmed) return;
 
     try {
       setSaving(true);
-
-      const transfersRef = collection(
-        db,
-        "bank",
-        "royalbank",
-        "transfers"
-      );
-
-      const transfersQuery = query(
-        transfersRef,
-        where("customerId", "==", selectedId)
-      );
-
-      const transferSnapshot = await getDocs(transfersQuery);
-      const transferDocs = transferSnapshot.docs;
-
-      for (let i = 0; i < transferDocs.length; i += 450) {
-        const batch = writeBatch(db);
-        const group = transferDocs.slice(i, i + 450);
-
-        group.forEach((transfer) => batch.delete(transfer.ref));
-
-        await batch.commit();
-      }
 
       await deleteDoc(
         doc(db, "bank", "royalbank", "customers", selectedId)
@@ -363,18 +316,16 @@ function CustomerManager() {
       selectCustomer("");
       resetForm();
 
-      alert(
-        "Customer profile and demo transfer history deleted.\n\n" +
-        "Please remove the customer's Firebase Authentication account separately through Firebase Console."
-      );
+      alert("Demo customer profile deleted.");
     } catch (error) {
-      console.error("Customer deletion error:", error);
-      alert("Unable to complete customer deletion: " + error.message);
+      console.error("Delete error:", error);
+      alert("Unable to delete profile: " + error.message);
     } finally {
       setSaving(false);
     }
   }
 
+  // Styles
   const inputStyle = {
     width: "100%",
     padding: "12px",
@@ -385,7 +336,6 @@ function CustomerManager() {
     borderRadius: "6px",
     background: "#123B65",
     color: "#FFFFFF",
-    WebkitTextFillColor: "#FFFFFF",
   };
 
   const buttonStyle = {
@@ -432,9 +382,10 @@ function CustomerManager() {
       <h2>Customer Management</h2>
 
       <p style={{ color: "#D4AF37" }}>
-        DEMO ENVIRONMENT — Test customer accounts only.
+        DEMO ENVIRONMENT — Fictional test profiles only.
       </p>
 
+      {/* SELECT CUSTOMER */}
       <Field label="Select Customer">
         <select
           value={selectedId}
@@ -460,6 +411,73 @@ function CustomerManager() {
       {/* PERSONAL INFORMATION */}
       <div style={sectionStyle}>
         <h3 style={sectionTitleStyle}>PERSONAL INFORMATION</h3>
+
+        {/* PROFILE PHOTO */}
+        <div style={{ textAlign: "center", marginBottom: "24px" }}>
+          <div
+            style={{
+              width: "130px",
+              height: "130px",
+              borderRadius: "50%",
+              border: "3px solid #D4AF37",
+              margin: "0 auto 14px",
+              overflow: "hidden",
+              background: "#123B65",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {profilePhoto ? (
+              <img
+                src={profilePhoto}
+                alt="Demo customer profile"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
+              />
+            ) : (
+              <span style={{ fontSize: "55px" }}>👤</span>
+            )}
+          </div>
+
+          <p style={{ color: "#D5E2F0", fontSize: "13px" }}>
+            Customer Profile Photo
+          </p>
+
+          <label
+            style={{
+              ...secondaryButtonStyle,
+              display: "inline-block",
+              margin: "5px",
+            }}
+          >
+            {photoLoading ? "Processing photo..." : "Upload Photo"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoChange}
+              disabled={photoLoading}
+              style={{ display: "none" }}
+            />
+          </label>
+
+          {profilePhoto && (
+            <button
+              type="button"
+              onClick={removeProfilePhoto}
+              style={{
+                ...secondaryButtonStyle,
+                background: "#8B2635",
+                margin: "5px",
+              }}
+            >
+              Remove Photo
+            </button>
+          )}
+        </div>
 
         <Field label="Customer Full Name">
           <input
@@ -560,96 +578,11 @@ function CustomerManager() {
         </Field>
       </div>
 
-      {/* CUSTOMER LOGIN */}
-      {!selectedId && (
-        <div style={sectionStyle}>
-          <h3 style={sectionTitleStyle}>CUSTOMER LOGIN</h3>
-
-          <Field label="Create Customer Password">
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-              style={inputStyle}
-            />
-          </Field>
-        </div>
-      )}
-
-      {/* EXISTING PASSWORD MANAGER */}
-      {selectedId && (
-        <div style={sectionStyle}>
-          <h3 style={sectionTitleStyle}>DEMO PASSWORD MANAGER</h3>
-
-          <p style={{ fontSize: "13px", color: "#D5E2F0" }}>
-            Demo reference only. This does not change the actual Firebase login password.
-          </p>
-
-          <Field label="Demo Password">
-            <input
-              type={showDemoPassword ? "text" : "password"}
-              value={demoPassword}
-              onChange={(e) => {
-                setDemoPassword(e.target.value);
-                setDemoPasswordSaved(false);
-              }}
-              placeholder="Enter a demo password"
-              style={inputStyle}
-            />
-          </Field>
-
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            <button
-              type="button"
-              onClick={() => setShowDemoPassword(!showDemoPassword)}
-              style={secondaryButtonStyle}
-            >
-              {showDemoPassword ? "Hide Password" : "Show Password"}
-            </button>
-
-            <button
-              type="button"
-              onClick={copyDemoPassword}
-              disabled={!demoPassword}
-              style={secondaryButtonStyle}
-            >
-              Copy Password
-            </button>
-
-            <button
-              type="button"
-              onClick={saveDemoPassword}
-              style={buttonStyle}
-            >
-              Save Demo Reference
-            </button>
-          </div>
-
-          {demoPasswordSaved && (
-            <p style={{ color: "#D4AF37" }}>
-              Demo reference confirmed for this session.
-            </p>
-          )}
-
-          <hr style={{ borderColor: "#526477", margin: "18px 0" }} />
-
-          <button
-            type="button"
-            onClick={handlePasswordReset}
-            disabled={sendingReset}
-            style={secondaryButtonStyle}
-          >
-            {sendingReset ? "Sending..." : "Send Actual Password Reset Email"}
-          </button>
-        </div>
-      )}
-
-      {/* ACCOUNT INFORMATION */}
+      {/* DEMO ACCOUNT INFORMATION */}
       <div style={sectionStyle}>
-        <h3 style={sectionTitleStyle}>ACCOUNT INFORMATION</h3>
+        <h3 style={sectionTitleStyle}>DEMO ACCOUNT INFORMATION</h3>
 
-        <Field label="Account Number">
+        <Field label="Demo Account Number">
           <input
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value)}
@@ -657,7 +590,7 @@ function CustomerManager() {
           />
         </Field>
 
-        <Field label="Sort Code">
+        <Field label="Demo Sort Code">
           <input
             value={sortCode}
             onChange={(e) => setSortCode(e.target.value)}
@@ -665,7 +598,7 @@ function CustomerManager() {
           />
         </Field>
 
-        <Field label="Account Type">
+        <Field label="Demo Account Type">
           <select
             value={accountType}
             onChange={(e) => setAccountType(e.target.value)}
@@ -678,7 +611,7 @@ function CustomerManager() {
           </select>
         </Field>
 
-        <Field label="Account Currency">
+        <Field label="Demo Currency">
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
@@ -692,7 +625,7 @@ function CustomerManager() {
           </select>
         </Field>
 
-        <Field label="Balance (demo value)">
+        <Field label="Demo Balance">
           <input
             type="number"
             value={balance}
@@ -701,7 +634,7 @@ function CustomerManager() {
           />
         </Field>
 
-        <Field label="Account Status">
+        <Field label="Demo Account Status">
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
@@ -714,29 +647,31 @@ function CustomerManager() {
         </Field>
       </div>
 
+      {/* SAVE */}
       <button
         type="button"
         onClick={handleSave}
-        disabled={saving || sendingReset}
+        disabled={saving || photoLoading}
         style={{
           ...buttonStyle,
           width: "100%",
           marginTop: "22px",
-          opacity: saving ? 0.6 : 1,
+          opacity: saving || photoLoading ? 0.6 : 1,
         }}
       >
         {saving
-          ? "Processing..."
+          ? "Saving..."
           : selectedId
-          ? "Update Customer Profile"
-          : "Create Customer Login"}
+          ? "Update Demo Profile"
+          : "Create Demo Profile"}
       </button>
 
+      {/* DELETE */}
       {selectedId && (
         <button
           type="button"
           onClick={handleDeleteCustomer}
-          disabled={saving || sendingReset}
+          disabled={saving}
           style={{
             width: "100%",
             marginTop: "14px",
@@ -749,7 +684,7 @@ function CustomerManager() {
             cursor: "pointer",
           }}
         >
-          Delete Customer
+          Delete Demo Profile
         </button>
       )}
 

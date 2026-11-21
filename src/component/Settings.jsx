@@ -1,8 +1,13 @@
+
 import React from "react";
 import { useTranslation } from "react-i18next";
 
 function Settings({ setPage }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  const changeLanguage = (language) => {
+    i18n.changeLanguage(language);
+  };
 
   return (
     <div
@@ -53,7 +58,39 @@ function Settings({ setPage }) {
 
         <p>🌙 {t("darkMode")}</p>
 
-        <p>🌍 {t("language")} : {t("englishUK")}</p>
+        {/* Language Selector */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
+            marginTop: "20px",
+            marginBottom: "20px",
+          }}
+        >
+          <label style={{ fontWeight: "600" }}>
+            🌍 {t("language")}
+          </label>
+
+          <select
+            value={i18n.language?.split("-")[0] || "en"}
+            onChange={(e) => changeLanguage(e.target.value)}
+            style={{
+              width: "100%",
+              padding: "13px",
+              border: "1px solid #D5DCE5",
+              borderRadius: "10px",
+              fontSize: "15px",
+              background: "#F8FAFC",
+              color: "#222",
+              cursor: "pointer",
+            }}
+          >
+            <option value="en">English (UK)</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語 (Japanese)</option>
+          </select>
+        </div>
 
         <p>🛡️ {t("twoFactorAuthentication")}</p>
 

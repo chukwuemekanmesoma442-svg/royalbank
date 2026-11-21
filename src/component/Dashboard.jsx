@@ -12,7 +12,7 @@ import BankCard from "./BankCard";
 import QuickAction from "./QuickAction";
 import RecentTransactions from "./RecentTransactions";
 import DashboardWelcome from "./DashboardWelcome";
-import OverviewCards from "./OverviewCards";
+
 
 function Dashboard({ setPage, onSelectTransfer }) {
   const { i18n } = useTranslation();
@@ -206,10 +206,36 @@ function Dashboard({ setPage, onSelectTransfer }) {
             fontWeight: "bold",
             marginBottom: "10px",
           }}>
-            ROYAL BANK
+            THE ROYAL BANK 
           </div>
 
-          <DashboardWelcome />
+          {/* Customer photo and welcome */}
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "14px",
+            flexWrap: "wrap",
+          }}>
+            {!isAdmin && customerProfile?.profilePhoto && (
+              <img
+                src={customerProfile.profilePhoto}
+                alt="Demo customer profile"
+                style={{
+                  width: "64px",
+                  height: "64px",
+                  minWidth: "64px",
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                  border: `2px solid ${colors.gold}`,
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+                }}
+              />
+            )}
+
+            <div style={{ flex: "1", minWidth: "180px" }}>
+              <DashboardWelcome />
+            </div>
+          </div>
         </section>
 
         {/* Account balance */}
@@ -223,10 +249,7 @@ function Dashboard({ setPage, onSelectTransfer }) {
           <BalanceCard />
         </section>
 
-        {/* Overview */}
-        <section style={panelStyle}>
-          <OverviewCards />
-        </section>
+        
 
         {/* Bank card */}
         <section style={panelStyle}>

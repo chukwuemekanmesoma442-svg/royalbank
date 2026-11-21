@@ -78,8 +78,22 @@ function Profile({ setPage }) {
 
         {/* PROFILE HEADER */}
         <div style={styles.header}>
+
+          {/* CUSTOMER PROFILE PHOTO */}
           <div style={styles.avatar}>
-            {initials}
+            {customer.profilePhoto ? (
+              <img
+                src={customer.profilePhoto}
+                alt="Demo customer profile"
+                style={styles.avatarImage}
+              />
+            ) : (
+              initials
+            )}
+          </div>
+
+          <div style={styles.demoBadge}>
+            DEMO PROFILE
           </div>
 
           <div style={styles.brand}>
@@ -220,10 +234,11 @@ const styles = {
   },
 
   avatar: {
-    width: "104px",
-    height: "104px",
+    width: "120px",
+    height: "120px",
     margin: "0 auto 16px",
     borderRadius: "50%",
+    overflow: "hidden",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -232,6 +247,26 @@ const styles = {
     border: "4px solid rgba(255,255,255,0.15)",
     fontSize: "34px",
     fontWeight: "bold",
+  },
+
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+    display: "block",
+  },
+
+  demoBadge: {
+    display: "inline-block",
+    padding: "5px 12px",
+    marginBottom: "12px",
+    borderRadius: "20px",
+    background: "rgba(212,175,55,0.15)",
+    border: "1px solid #D4AF37",
+    color: "#D4AF37",
+    fontSize: "10px",
+    fontWeight: "bold",
+    letterSpacing: "1.5px",
   },
 
   brand: {

@@ -13,43 +13,59 @@ function QuickAction({ setPage }) {
 
   const actions = [
     {
-      icon: <FiSend size={22} />,
+      icon: <FiSend size={21} />,
       title: t("transfer"),
       page: "transfer",
     },
     {
-      icon: <FiDollarSign size={22} />,
+      icon: <FiDollarSign size={21} />,
       title: t("payments"),
       page: "transactions",
     },
     {
-      icon: <FiCreditCard size={22} />,
+      icon: <FiCreditCard size={21} />,
       title: t("cards"),
       page: "cards",
     },
     {
-      icon: <FiShield size={22} />,
+      icon: <FiShield size={21} />,
       title: t("securityCode"),
       page: "security",
     },
   ];
 
   return (
-    <div style={{ marginTop: "25px" }}>
-      <h3
-        style={{
-          color: "#00205B",
-          marginBottom: "15px",
-        }}
-      >
-        {t("quickActions")}
-      </h3>
+    <div style={{ marginTop: "28px" }}>
+      {/* Header */}
+      <div style={{ marginBottom: "16px" }}>
+        <h3
+          style={{
+            color: "#102B49",
+            margin: 0,
+            fontSize: "18px",
+            fontWeight: "700",
+          }}
+        >
+          {t("quickActions")}
+        </h3>
 
+        <p
+          style={{
+            margin: "6px 0 0",
+            color: "#8392A6",
+            fontSize: "12px",
+          }}
+        >
+          Account shortcuts
+        </p>
+      </div>
+
+      {/* Action Grid */}
       <div
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          gap: "15px",
+          gap: "13px",
         }}
       >
         {actions.map((item) => (
@@ -58,36 +74,75 @@ function QuickAction({ setPage }) {
             type="button"
             onClick={() => setPage(item.page)}
             style={{
-              background: "#123B65",
-              border: "none",
+              background: "linear-gradient(145deg, #102B49, #0A1C32)",
+              border: "1px solid rgba(212,175,55,0.18)",
               borderRadius: "18px",
-              padding: "20px",
-              textAlign: "center",
-              boxShadow: "0 5px 15px rgba(250, 243, 243, 0.08)",
+              padding: "18px 15px",
+              textAlign: "left",
+              boxShadow: "0 6px 18px rgba(8,27,48,0.08)",
               cursor: "pointer",
-              transition: ".2s",
+              transition: "transform 0.2s, box-shadow 0.2s",
               width: "100%",
               minHeight: "105px",
+              color: "#fff",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = "translateY(-2px)";
+              e.currentTarget.style.boxShadow =
+                "0 10px 22px rgba(8,27,48,0.16)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = "translateY(0)";
+              e.currentTarget.style.boxShadow =
+                "0 6px 18px rgba(8,27,48,0.08)";
             }}
           >
+            {/* Icon */}
             <div
               style={{
-                color: "#005EB8",
-                marginBottom: "12px",
+                width: "42px",
+                height: "42px",
+                borderRadius: "13px",
+                background: "rgba(212,175,55,0.10)",
+                border: "1px solid rgba(212,175,55,0.18)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#D4AF37",
+                marginBottom: "14px",
               }}
             >
               {item.icon}
             </div>
 
-            <p
+            {/* Title */}
+            <div
               style={{
-                margin: 0,
-                fontWeight: "600",
-                color: "#fef6f6",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "6px",
               }}
             >
-              {item.title}
-            </p>
+              <span
+                style={{
+                  fontSize: "13px",
+                  fontWeight: "600",
+                  color: "#F5F7FB",
+                }}
+              >
+                {item.title}
+              </span>
+
+              <span
+                style={{
+                  color: "#D4AF37",
+                  fontSize: "15px",
+                }}
+              >
+                ›
+              </span>
+            </div>
           </button>
         ))}
       </div>

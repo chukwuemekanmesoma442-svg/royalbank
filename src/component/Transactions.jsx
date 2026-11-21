@@ -30,20 +30,26 @@ function Transactions({ setPage }) {
   );
 
   const formatDate = (timestamp) => {
-    if (!timestamp?.toDate) return "Date unavailable";
-
+    if (!timestamp?.toDate) return t("dateUnavailable");
     return timestamp.toDate().toLocaleString();
+  };
+
+  const translateStatus = (status) => {
+    const normalized = String(status || "pending").toLowerCase();
+    return t(`transferStatus.${normalized}`, {
+      defaultValue: status || t("pending"),
+    });
   };
 
   return (
     <div
       style={{
         minHeight: "100vh",
-        height: "100vh",
         background: "#f5f7fb",
         padding: "20px",
         paddingBottom: "80px",
         overflowY: "auto",
+        fontFamily: "Arial, sans-serif",
       }}
     >
       <button
@@ -64,6 +70,7 @@ function Transactions({ setPage }) {
         {t("transactionHistory")}
       </h2>
 
+      {/* Demo account summary */}
       <div
         style={{
           background: "#fff",
@@ -75,17 +82,17 @@ function Transactions({ setPage }) {
       >
         <p>
           <strong>{t("accountHolder")}:</strong>{" "}
-          {customer?.customer?.name || "No customer selected"}
+          {customer?.customer?.name || t("noCustomerSelected")}
         </p>
 
         <p>
           <strong>{t("account")}:</strong>{" "}
-          {account.accountNumber || "Not assigned"}
+          {account.accountNumber || t("notAssigned")}
         </p>
 
         <p>
           <strong>{t("status")}:</strong>{" "}
-          {account.status || "Not assigned"}
+          {account.status || t("notAssigned")}
         </p>
 
         <p>
@@ -110,7 +117,9 @@ function Transactions({ setPage }) {
       </h2>
 
       {loadingTransfers ? (
-        <p style={{ textAlign: "center" }}>Loading transactions...</p>
+        <p style={{ textAlign: "center" }}>
+          {t("loadingTransactions")}
+        </p>
       ) : customerTransactions.length === 0 ? (
         <div
           style={{
@@ -121,8 +130,8 @@ function Transactions({ setPage }) {
             color: "#666",
           }}
         >
-          <h3>No transactions yet</h3>
-          <p>Your demo transaction history will appear here.</p>
+          <h3>{t("noTransactionsYet")}</h3>
+          <p>{t("demoTransactionHistoryMessage")}</p>
         </div>
       ) : (
         customerTransactions.map((item) => (
@@ -141,11 +150,11 @@ function Transactions({ setPage }) {
             </small>
 
             <h4 style={{ margin: "8px 0" }}>
-              {item.recipientName || "Demo transfer"}
+              {item.recipientName || t("demoTransfer")}
             </h4>
 
             <p style={{ margin: "5px 0", color: "#555" }}>
-              {item.bankName}
+              {item.bankName || ""}
             </p>
 
             <div
@@ -155,7 +164,7 @@ function Transactions({ setPage }) {
                 fontSize: "18px",
               }}
             >
-              -{item.amount} 
+              -{item.amount}
             </div>
 
             <small
@@ -165,7 +174,7 @@ function Transactions({ setPage }) {
                 color: "#666",
               }}
             >
-              Status: {item.status || "Pending"} · Demo
+              {t("status")}: {translateStatus(item.status)} · {t("demo")}
             </small>
           </div>
         ))
