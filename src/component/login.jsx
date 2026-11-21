@@ -4,7 +4,7 @@ import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase";
 import logo from "../assets/logo.png";
 
-export default function Login() {
+export default function Login({ onAdminAccess }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -28,12 +28,10 @@ export default function Login() {
   return (
     <div style={styles.page}>
       <div style={styles.card}>
-        <img
-          src={logo}
-          alt="Royal Bank Logo"
-          style={styles.logo}
-        />
+        {/* Royal Bank Logo */}
+        <img src={logo} alt="Royal Bank Logo" style={styles.logo} />
 
+        {/* Customer Login */}
         <form onSubmit={handleLogin}>
           <input
             type="email"
@@ -57,16 +55,44 @@ export default function Login() {
 
           <button
             type="submit"
-            style={styles.button}
+            style={styles.loginButton}
             disabled={loading}
           >
             {loading ? "Signing in..." : "Login"}
           </button>
         </form>
 
+        {/* Bank History */}
+        <div style={styles.history}>
+          <div style={styles.historyTitle}>OUR HISTORY</div>
+
+          <div style={styles.year}>1972</div>
+
+          <div style={styles.historyHeading}>
+            A Legacy of Banking
+          </div>
+
+          <p style={styles.historyText}>
+            Built on a tradition of service, trust, and financial
+            ambition. Since 1972, the Royal Bank story represents
+            a commitment to helping individuals and communities
+            move forward through every generation.
+          </p>
+        </div>
+
+        {/* Discreet Staff Access */}
+        <button
+          type="button"
+          onClick={() => onAdminAccess && onAdminAccess()}
+          style={styles.staffButton}
+        >
+          ..
+        </button>
+
+        {/* Footer */}
         <p style={styles.footer}>© 2026 Royal Bank</p>
         <p style={styles.notice}>
-          Banking prototype · Simulated environment
+         ROYAL BANK LLC
         </p>
       </div>
     </div>
@@ -88,8 +114,8 @@ const styles = {
   card: {
     width: "100%",
     maxWidth: "380px",
-    background: "#d8dbde",
-    padding: "35px 25px",
+    background: "#f4f6f9",
+    padding: "32px 25px",
     borderRadius: "18px",
     border: "1px solid rgba(212,175,55,0.25)",
     boxSizing: "border-box",
@@ -98,27 +124,27 @@ const styles = {
   },
 
   logo: {
-    width: "130px",
-    height: "130px",
+    width: "120px",
+    height: "120px",
     objectFit: "contain",
     display: "block",
-    margin: "0 auto 30px",
+    margin: "0 auto 25px",
   },
 
   input: {
     width: "100%",
     padding: "15px",
     marginBottom: "15px",
-    background: "#f7f8f9",
+    background: "#fcfcfd",
     border: "1px solid #294561",
     borderRadius: "10px",
-    color: "#fff",
+    color: "#151414",
     outline: "none",
     boxSizing: "border-box",
     fontSize: "14px",
   },
 
-  button: {
+  loginButton: {
     width: "100%",
     padding: "15px",
     marginTop: "5px",
@@ -131,6 +157,53 @@ const styles = {
     cursor: "pointer",
   },
 
+  history: {
+    marginTop: "30px",
+    padding: "22px 16px",
+    borderTop: "1px solid rgba(212,175,55,0.2)",
+    borderBottom: "1px solid rgba(212,175,55,0.2)",
+  },
+
+  historyTitle: {
+    color: "#D4AF37",
+    fontSize: "10px",
+    letterSpacing: "3px",
+    fontWeight: "bold",
+  },
+
+  year: {
+    color: "#D4AF37",
+    fontSize: "36px",
+    fontWeight: "bold",
+    marginTop: "12px",
+    fontFamily: "Georgia, serif",
+  },
+
+  historyHeading: {
+    color: "#110505",
+    fontSize: "17px",
+    fontWeight: "600",
+    marginTop: "8px",
+  },
+
+  historyText: {
+    color: "#a9abd2",
+    fontSize: "12px",
+    lineHeight: "1.8",
+    marginTop: "12px",
+  },
+
+  staffButton: {
+    background: "transparent",
+    border: "none",
+    color: "#71869B",
+    fontSize: "10px",
+    cursor: "pointer",
+    marginTop: "14px",
+    padding: "5px",
+    letterSpacing: "1px",
+  },
+
   error: {
     color: "#ff8a8a",
     fontSize: "13px",
@@ -140,7 +213,7 @@ const styles = {
   footer: {
     color: "#A9BED2",
     fontSize: "12px",
-    marginTop: "25px",
+    marginTop: "24px",
   },
 
   notice: {
