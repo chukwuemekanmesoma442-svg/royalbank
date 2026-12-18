@@ -55,22 +55,7 @@ function CustomerSupport({ setPage }) {
           <strong>Phone:</strong> +1(213)934-0070
         </p>
 
-        <button
-          onClick={() => setPage("security")}
-          style={{
-            width: "100%",
-            marginTop: "20px",
-            padding: "15px",
-            background: "#005EB8",
-            color: "#fff",
-            border: "none",
-            borderRadius: "10px",
-            fontWeight: "bold",
-            cursor: "pointer",
-          }}
-        >
-          {t("verifySecurityCode")}
-        </button>
+        
       </div>
     </div>
   );

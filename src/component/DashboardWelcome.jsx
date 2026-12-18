@@ -71,7 +71,7 @@ function DashboardWelcome() {
           fontWeight: "400",
         }}
       >
-        {t("goodDay")},
+        {t("Hello")},
       </div>
 
       {/* Stylish customer name */}
@@ -126,14 +126,14 @@ function DashboardWelcome() {
           fontSize: "8px",
           letterSpacing: "1.3px",
           fontWeight: "700",
-          color: "#f20606",
+          color: "#f3f0f0",
           border: "1px solid rgba(212,175,55,0.25)",
           background: "rgba(212,175,55,0.07)",
           borderRadius: "20px",
           padding: "6px 9px",
         }}
       >
-        seasons greetings
+        CUSTOMER
       </div>
     </div>
   );

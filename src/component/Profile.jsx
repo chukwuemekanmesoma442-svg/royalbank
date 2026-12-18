@@ -93,7 +93,7 @@ function Profile({ setPage }) {
           </div>
 
           <div style={styles.demoBadge}>
-            DEMO PROFILE
+            CUSTOMER PROFILE
           </div>
 
           <div style={styles.brand}>
@@ -180,7 +180,7 @@ function Profile({ setPage }) {
         </section>
 
         <p style={styles.footer}>
-          Royal Bank Demo Platform · Customer Profile
+          Royal Bank  Platform · Customer Profile
         </p>
       </div>
     </div>

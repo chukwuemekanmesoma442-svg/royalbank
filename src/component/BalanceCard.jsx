@@ -129,7 +129,7 @@ function BalanceCard() {
               fontWeight: "600",
             }}
           >
-            PROTOTYPE
+            PERSONAL CURRENT ACCOUNT
           </div>
         </div>
 
